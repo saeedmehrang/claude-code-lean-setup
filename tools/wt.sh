@@ -488,7 +488,9 @@ cmd_prune() {
   if [ "$worktrees_only" -eq 0 ] && [ "$keep_branches" -eq 0 ]; then
     local -a blocked=()
     local entry
-    for entry in "${wt_dirty[@]}" "${wt_keep[@]}"; do blocked+=("${entry%%|*}"); done
+    # ${a[@]+"${a[@]}"}, not "${a[@]}": macOS ships bash 3.2, where expanding an empty
+    # array under `set -u` is an "unbound variable" error that aborts the prune.
+    for entry in ${wt_dirty[@]+"${wt_dirty[@]}"} ${wt_keep[@]+"${wt_keep[@]}"}; do blocked+=("${entry%%|*}"); done
     while read -r b; do
       [ -n "$b" ] || continue
       is_protected "$b" && continue
@@ -543,7 +545,7 @@ EOF
   # --- execute -----------------------------------------------------------------
   printf '\n'
   local failed=0
-  for e in "${wt_remove[@]}"; do
+  for e in ${wt_remove[@]+"${wt_remove[@]}"}; do
     branch=${e%%|*}; path=${e#*|}
     if git -C "$root" worktree remove "$path"; then
       info "removed worktree $path"

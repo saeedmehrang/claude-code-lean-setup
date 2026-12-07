@@ -168,3 +168,16 @@ def test_prune_dry_run_offers_a_merge_committed_worktree(repo, tmp_path):
     assert "open-pr" in kept, out
     # Dry run: nothing was actually removed.
     assert (tmp_path / "wt-feat").is_dir()
+
+
+def test_prune_execute_deletes_a_merged_branch_that_has_no_worktree(repo, tmp_path):
+    """--execute with nothing in the worktree list: the empty-list path.
+
+    On macOS's /bin/bash 3.2, expanding an empty array under `set -u` is an
+    "unbound variable" error, so this aborted before deleting anything.
+    """
+    _branch_with_commit(repo, "feat", push=True)
+    _land(repo, "feat", "merge-commit")
+    out = _wt(repo, tmp_path, "prune", "--execute", "--no-fetch")
+    assert "deleted branch feat" in out, out
+    assert _git(repo, "branch", "--list", "feat") == ""
